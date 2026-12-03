@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0A0A0A" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>PLATA // 2026</title>
+
+  <!-- Inline Manifest para instalación PWA en Android -->
+  <link rel="manifest" href='data:application/manifest+json,{"name":"PLATA 2026","short_name":"PLATA 26","start_url":".","display":"standalone","background_color":"#0A0A0A","theme_color":"#0A0A0A","icons":[{"src":"data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 512 512%27%3E%3Crect width=%27512%27 height=%27512%27 fill=%27%230A0A0A%27/%3E%3Crect x=%2724%27 y=%2724%27 width=%27464%27 height=%27464%27 fill=%27none%27 stroke=%27%23F5F5F0%27 stroke-width=%2712%27/%3E%3Ctext x=%2750%25%27 y=%2754%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 fill=%27%23F5F5F0%27 font-family=%27monospace%27 font-weight=%27bold%27 font-size=%27180%27%3E%2426%3C/text%3E%3C/svg%3E","sizes":"512x512","type":"image/svg+xml"}]}' />
+
+  <!-- Tipografías editoriales y monoespaciadas -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            mono: ['"IBM Plex Mono"', 'monospace'],
+            display: ['"Space Grotesk"', 'sans-serif'],
+          },
+          colors: {
+            ink: '#0A0A0A',
+            paper: '#F5F5F0',
+            acid: '#D4FF00',
+            crimson: '#FF2A2A',
+            muted: '#737373',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      background-color: #0A0A0A;
+      color: #F5F5F0;
+      font-family: 'IBM Plex Mono', monospace;
+      overscroll-behavior-y: none;
+    }
+    input[type="date"]::-webkit-calendar-picker-indicator {
+      filter: invert(1);
+      cursor: pointer;
+    }
+    input:focus, button:focus {
+      outline: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-acid selection:text-ink">
+
+  <!-- Barra superior brutalista -->
+  <header class="border-b border-paper/20 px-5 py-4 flex items-center justify-between">
+    <div>
+      <p class="text-[10px] tracking-[0.25em] uppercase text-muted">LEDGER // TERMINAL</p>
+      <h1 class="font-display text-2xl font-bold tracking-tight uppercase">PLATA 2026</h1>
+    </div>
+    <button id="btnConfig" type="button" class="border border-paper/40 px-3 py-1.5 text-xs uppercase tracking-wider hover:bg-paper hover:text-ink transition-colors">
+      [ CONFIG ]
+    </button>
+  </header>
+
+  <!-- Panel de Configuración (Webhook URL + Token) -->
+  <section id="panelConfig" class="hidden border-b border-paper/30 bg-[#121212] px-5 py-5 space-y-4">
+    <div class="flex items-center justify-between">
+      <span class="text-xs uppercase tracking-widest text-acid">// CONEXIÓN APPS SCRIPT</span>
+      <button id="btnCerrarConfig" type="button" class="text-xs text-muted hover:text-paper">[ X ]</button>
+    </div>
+    <div>
+      <label class="block text-[11px] uppercase tracking-wider text-muted mb-1">URL WEB APP (/exec)</label>
+      <input id="inputUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec"
+        class="w-full bg-ink border border-paper/30 px-3 py-2.5 text-xs text-paper focus:border-acid" />
+    </div>
+    <div>
+      <label class="block text-[11px] uppercase tracking-wider text-muted mb-1">SECRET TOKEN</label>
+      <input id="inputToken" type="password" placeholder="Tu clave secreta"
+        class="w-full bg-ink border border-paper/30 px-3 py-2.5 text-xs text-paper focus:border-acid" />
+    </div>
+    <button id="btnGuardarConfig" type="button"
+      class="w-full bg-paper text-ink font-bold text-xs uppercase tracking-widest py-3 hover:bg-acid transition-colors">
+      GUARDAR CREDENCIALES EN DISPOSITIVO
+    </button>
+  </section>
+
+  <!-- Formulario Principal -->
+  <main class="flex-1 px-5 py-6 flex flex-col justify-between max-w-lg w-full mx-auto">
+    <form id="formMovimiento" class="space-y-6">
+
+      <!-- Selector Tipo: Egreso vs Ingreso -->
+      <div>
+        <label class="block text-[10px] uppercase tracking-[0.2em] text-muted mb-2">01 // NATURALEZA</label>
+        <div class="grid grid-cols-2 border border-paper">
+          <button type="button" id="btnEgreso"
+            class="py-3.5 text-xs font-bold uppercase tracking-widest bg-paper text-ink transition-colors">
+            - EGRESO
+          </button>
+          <button type="button" id="btnIngreso"
+            class="py-3.5 text-xs font-bold uppercase tracking-widest bg-ink text-paper border-l border-paper transition-colors">
+            + INGRESO
+          </button>
+        </div>
+      </div>
+
+      <!-- Monto -->
+      <div>
+        <label for="monto" class="block text-[10px] uppercase tracking-[0.2em] text-muted mb-2">02 // IMPORTE (ARS)</label>
+        <div class="flex items-baseline border-b-2 border-paper focus-within:border-acid pb-2">
+          <span id="signoMonto" class="text-2xl font-bold text-crimson mr-2">-$</span>
+          <input id="monto" type="number" inputmode="decimal" step="0.01" required placeholder="0.00"
+            class="w-full bg-transparent text-4xl font-bold tracking-tight text-paper placeholder-paper/20" />
+        </div>
+      </div>
+
+      <!-- Elemento -->
+      <div>
+        <label for="elemento" class="block text-[10px] uppercase tracking-[0.2em] text-muted mb-2">03 // ELEMENTO / CONCEPTO</label>
+        <input id="elemento" type="text" required placeholder="Ej. COTO, Monster, Plata de..."
+          class="w-full bg-transparent border border-paper/40 px-3.5 py-3 text-sm text-paper placeholder-paper/25 focus:border-acid" />
+      </div>
+
+      <!-- Fecha y Efectivizado -->
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label for="fecha" class="block text-[10px] uppercase tracking-[0.2em] text-muted mb-2">04 // FECHA HOJA</label>
+          <input id="fecha" type="date" required
+            class="w-full bg-transparent border border-paper/40 px-3 py-3 text-xs text-paper focus:border-acid" />
+        </div>
+
+        <div>
+          <label class="block text-[10px] uppercase tracking-[0.2em] text-muted mb-2">05 // ESTADO</label>
+          <button type="button" id="btnEfectivizado"
+            class="w-full border border-acid bg-acid/10 text-acid py-3 px-3 text-xs font-bold uppercase tracking-wider flex items-center justify-between">
+            <span id="txtEfectivizado">EFECTIVIZADO</span>
+            <span id="badgeEfectivizado">[TRUE]</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Indicador dinámico de destino -->
+      <div class="border-t border-b border-paper/15 py-2.5 flex items-center justify-between text-[11px] text-muted">
+        <span>DESTINO AUTOMÁTICO:</span>
+        <span id="destinoHoja" class="text-paper font-semibold uppercase">HOJA: DICIEMBRE</span>
+      </div>
+
+      <!-- Botón Submit -->
+      <button type="submit" id="btnSubmit"
+        class="w-full bg-acid text-ink font-display font-bold text-sm uppercase tracking-[0.18em] py-4 hover:bg-paper transition-colors disabled:opacity-40">
+        REGISTRAR EN SHEETS →
+      </button>
+    </form>
+
+    <!-- Consola de estado / feedback -->
+    <div id="consola" class="mt-6 border border-paper/20 p-3.5 text-xs space-y-1 bg-[#0F0F0F]">
+      <div class="flex justify-between text-[10px] text-muted uppercase">
+        <span>STATUS LOG</span>
+        <span id="reloj">READY</span>
+      </div>
+      <p id="logMensaje" class="text-paper/80 leading-relaxed">Esperando carga de movimiento...</p>
+    </div>
+  </main>
+
+  <!-- Pie editorial -->
+  <footer class="border-t border-paper/15 px-5 py-3 text-[10px] text-muted flex justify-between uppercase tracking-wider">
+    <span>SYNC: GOOGLE APPS SCRIPT</span>
+    <span>CABA // AR</span>
+  </footer>
+
+  <script>
+    const MESES = [
+      "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+      "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
+    ];
+
+    // Estado de la aplicación
+    let tipo = "egreso";
+    let efectivizado = true;
+
+    // Referencias DOM
+    const panelConfig = document.getElementById("panelConfig");
+    const inputUrl = document.getElementById("inputUrl");
+    const inputToken = document.getElementById("inputToken");
+    const btnEgreso = document.getElementById("btnEgreso");
+    const btnIngreso = document.getElementById("btnIngreso");
+    const signoMonto = document.getElementById("signoMonto");
+    const inputMonto = document.getElementById("monto");
+    const inputElemento = document.getElementById("elemento");
+    const inputFecha = document.getElementById("fecha");
+    const btnEfectivizado = document.getElementById("btnEfectivizado");
+    const txtEfectivizado = document.getElementById("txtEfectivizado");
+    const badgeEfectivizado = document.getElementById("badgeEfectivizado");
+    const destinoHoja = document.getElementById("destinoHoja");
+    const btnSubmit = document.getElementById("btnSubmit");
+    const logMensaje = document.getElementById("logMensaje");
+
+    // Inicializar fecha local de hoy (YYYY-MM-DD)
+    function hoyLocalISO() {
+      const d = new Date();
+      const offset = d.getTimezoneOffset();
+      const local = new Date(d.getTime() - offset * 60000);
+      return local.toISOString().split("T")[0];
+    }
+
+    inputFecha.value = hoyLocalISO();
+    actualizarDestinoHoja();
+
+    // Cargar configuración guardada en localStorage
+    inputUrl.value = localStorage.getItem("plata2026_url") || "";
+    inputToken.value = localStorage.getItem("plata2026_token") || "";
+
+    if (!inputUrl.value || !inputToken.value) {
+      panelConfig.classList.remove("hidden");
+      log("Configurá la URL del Apps Script y el Token antes de registrar.", "warn");
+    }
+
+    // Toggle Configuración
+    document.getElementById("btnConfig").addEventListener("click", () => {
+      panelConfig.classList.toggle("hidden");
+    });
+    document.getElementById("btnCerrarConfig").addEventListener("click", () => {
+      panelConfig.classList.add("hidden");
+    });
+    document.getElementById("btnGuardarConfig").addEventListener("click", () => {
+      localStorage.setItem("plata2026_url", inputUrl.value.trim());
+      localStorage.setItem("plata2026_token", inputToken.value.trim());
+      panelConfig.classList.add("hidden");
+      log("Credenciales guardadas localmente en este teléfono.", "ok");
+    });
+
+    // Toggle Egreso / Ingreso
+    btnEgreso.addEventListener("click", () => {
+      tipo = "egreso";
+      btnEgreso.className = "py-3.5 text-xs font-bold uppercase tracking-widest bg-paper text-ink transition-colors";
+      btnIngreso.className = "py-3.5 text-xs font-bold uppercase tracking-widest bg-ink text-paper border-l border-paper transition-colors";
+      signoMonto.textContent = "-$";
+      signoMonto.className = "text-2xl font-bold text-crimson mr-2";
+    });
+
+    btnIngreso.addEventListener("click", () => {
+      tipo = "ingreso";
+      btnIngreso.className = "py-3.5 text-xs font-bold uppercase tracking-widest bg-acid text-ink border-l border-paper transition-colors";
+      btnEgreso.className = "py-3.5 text-xs font-bold uppercase tracking-widest bg-ink text-paper transition-colors";
+      signoMonto.textContent = "+$";
+      signoMonto.className = "text-2xl font-bold text-acid mr-2";
+    });
+
+    // Toggle Efectivizado
+    btnEfectivizado.addEventListener("click", () => {
+      efectivizado = !efectivizado;
+      if (efectivizado) {
+        btnEfectivizado.className = "w-full border border-acid bg-acid/10 text-acid py-3 px-3 text-xs font-bold uppercase tracking-wider flex items-center justify-between";
+        txtEfectivizado.textContent = "EFECTIVIZADO";
+        badgeEfectivizado.textContent = "[TRUE]";
+      } else {
+        btnEfectivizado.className = "w-full border border-paper/40 bg-transparent text-muted py-3 px-3 text-xs font-bold uppercase tracking-wider flex items-center justify-between";
+        txtEfectivizado.textContent = "PENDIENTE";
+        badgeEfectivizado.textContent = "[FALSE]";
+      }
+    });
+
+    // Actualizar etiqueta de hoja destino según fecha
+    inputFecha.addEventListener("change", actualizarDestinoHoja);
+
+    function actualizarDestinoHoja() {
+      if (!inputFecha.value) return;
+      const partes = inputFecha.value.split("-");
+      const mesIdx = parseInt(partes[1], 10) - 1;
+      const nombreMes = MESES[mesIdx] || "Diciembre";
+      destinoHoja.textContent = `HOJA: ${nombreMes.toUpperCase()} (${partes[0]})`;
+    }
+
+    function log(msg, estado = "info") {
+      logMensaje.textContent = msg;
+      logMensaje.className = "leading-relaxed " + (
+        estado === "ok" ? "text-acid" :
+        estado === "err" ? "text-crimson" :
+        estado === "warn" ? "text-yellow-300" : "text-paper/80"
+      );
+    }
+
+    // Envío a Google Apps Script
+    document.getElementById("formMovimiento").addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const url = localStorage.getItem("plata2026_url");
+      const token = localStorage.getItem("plata2026_token");
+
+      if (!url || !token) {
+        panelConfig.classList.remove("hidden");
+        log("Falta configurar URL o Token en [ CONFIG ].", "err");
+        return;
+      }
+
+      const payload = {
+        token: token,
+        elemento: inputElemento.value.trim(),
+        monto: parseFloat(inputMonto.value),
+        tipo: tipo,
+        efectivizado: efectivizado,
+        fecha: inputFecha.value
+      };
+
+      btnSubmit.disabled = true;
+      btnSubmit.textContent = "ENVIANDO A GOOGLE SHEETS...";
+      log(`Transmitiendo "${payload.elemento}" ($${payload.monto})...`);
+
+      try {
+        // text/plain evita el preflight CORS OPTIONS que Apps Script no responde
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await res.json();
+
+        if (data.status === "ok") {
+          log(`OK → Guardado en pestaña "${data.hoja}", fila ${data.fila}.`, "ok");
+          inputElemento.value = "";
+          inputMonto.value = "";
+          inputMonto.focus();
+        } else {
+          log(`ERROR SHEETS: ${data.message}`, "err");
+        }
+      } catch (err) {
+        log(`ERROR DE RED: ${err.message}`, "err");
+      } finally {
+        btnSubmit.disabled = false;
+        btnSubmit.textContent = "REGISTRAR EN SHEETS →";
+      }
+    });
+  </script>
+</body>
+</html>
